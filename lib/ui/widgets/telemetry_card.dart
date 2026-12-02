@@ -16,18 +16,40 @@ class TelemetryCard extends StatelessWidget {
     required this.fullThreshold,
   });
 
+  /// `true`, коли сервіс працює, дані вже надходили раніше, але саме зараз
+  /// BLE-зв'язок зі станцією розірвано — показуємо останні відомі дані,
+  /// але позначаємо індикатор активності оранжевим.
+  bool get _hasLostConnection =>
+      isServiceRunning && telemetry != null && !telemetry!.isConnected;
+
+  Color get _statusColor {
+    if (!isServiceRunning) return Colors.grey.shade700;
+    if (_hasLostConnection) return Colors.orange;
+    return Colors.greenAccent;
+  }
+
+  IconData get _statusIcon {
+    if (isServiceRunning && !_hasLostConnection) return Icons.bluetooth_connected;
+    return Icons.bluetooth_disabled;
+  }
+
+  String get _statusText {
+    if (!isServiceRunning) return 'СЕРВІС ЗУПИНЕНО';
+    if (_hasLostConnection) return 'ПЕРЕПІДКЛЮЧЕННЯ...';
+    return 'МОНІТОРИНГ АКТИВНИЙ';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final Color statusColor = _statusColor;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isServiceRunning ? Colors.greenAccent : Colors.grey.shade700,
-          width: 2,
-        ),
+        border: Border.all(color: statusColor, width: 2),
         color: isServiceRunning
-            ? Colors.greenAccent.withValues(alpha: 0.08)
+            ? statusColor.withValues(alpha: 0.08)
             : Colors.grey.shade900,
       ),
       child: Padding(
@@ -41,23 +63,17 @@ class TelemetryCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    isServiceRunning
-                        ? Icons.bluetooth_connected
-                        : Icons.bluetooth_disabled,
+                    _statusIcon,
                     size: 24,
-                    color: isServiceRunning ? Colors.greenAccent : Colors.grey,
+                    color: isServiceRunning ? statusColor : Colors.grey,
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    isServiceRunning
-                        ? 'МОНІТОРИНГ АКТИВНИЙ'
-                        : 'СЕРВІС ЗУПИНЕНО',
+                    _statusText,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: isServiceRunning
-                          ? Colors.greenAccent
-                          : Colors.redAccent,
+                      color: isServiceRunning ? statusColor : Colors.redAccent,
                       letterSpacing: 1.2,
                     ),
                   ),
@@ -83,6 +99,7 @@ class TelemetryCard extends StatelessWidget {
                     isCharging: telemetry!.isCharging,
                     lowThreshold: lowThreshold,
                     fullThreshold: fullThreshold,
+                    isConnected: telemetry!.isConnected,
                   ),
                 ),
                 const SizedBox(height: 10),

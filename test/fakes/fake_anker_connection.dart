@@ -39,6 +39,7 @@ class FakeAnkerConnection implements AnkerConnection {
     connectCalls.add(deviceId);
     if (autoConnectSucceeds) {
       _isConnected = true;
+      _connectionController.add(true);
     }
   }
 

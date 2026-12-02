@@ -24,6 +24,7 @@ class MonitorService {
   String? _targetDeviceId;
   int _lastSoc = -1;
   bool _lastIsCharging = false;
+  bool _lastIsAlarmRinging = false;
 
   StreamSubscription<TelemetryParseResult>? _telemetrySub;
   StreamSubscription<bool>? _connectionSub;
@@ -100,30 +101,41 @@ class MonitorService {
       fullThreshold: _settings.fullThreshold,
       now: now,
     );
+    _lastIsAlarmRinging = evaluation.isAlarmRinging;
     notifier.show(MonitorNotificationBuilder.build(
       evaluation: evaluation,
       settings: _settings,
       soc: _lastSoc,
       isCharging: _lastIsCharging,
     ));
+    _publishTelemetry();
   }
 
   void _onTelemetry(TelemetryParseResult result) {
     _lastSoc = result.soc;
     _lastIsCharging = result.isCharging;
-    final evaluation = _checkAlarm(_lastSoc, _lastIsCharging);
-
-    onTelemetry?.call(AnkerTelemetry(
-      isAlarmRinging: evaluation.isAlarmRinging,
-      soc: _lastSoc,
-      isCharging: _lastIsCharging,
-    ));
+    _checkAlarm(_lastSoc, _lastIsCharging);
   }
 
+  /// Реальний розрив/відновлення BLE-з'єднання (не невдала спроба
+  /// підключення — та минає мовчки й повторюється наступним тіком).
+  /// Публікуємо телеметрію одразу, не чекаючи наступного пакета: саме зміна
+  /// [AnkerTelemetry.isConnected] важлива тут, решта полів — останні відомі
+  /// значення.
   void _onConnectionStateChanged(bool connected) {
     if (!connected) {
       notifier.showConnectionLost();
     }
+    _publishTelemetry();
+  }
+
+  void _publishTelemetry() {
+    onTelemetry?.call(AnkerTelemetry(
+      isAlarmRinging: _lastIsAlarmRinging,
+      soc: _lastSoc,
+      isCharging: _lastIsCharging,
+      isConnected: connection.isConnected,
+    ));
   }
 
   AlarmEvaluation _checkAlarm(int soc, bool isCharging) {
@@ -133,6 +145,7 @@ class MonitorService {
       lowThreshold: _settings.lowThreshold,
       fullThreshold: _settings.fullThreshold,
     );
+    _lastIsAlarmRinging = evaluation.isAlarmRinging;
     _applyAudio(evaluation.audioAction);
     notifier.show(MonitorNotificationBuilder.build(
       evaluation: evaluation,
@@ -140,6 +153,7 @@ class MonitorService {
       soc: soc,
       isCharging: isCharging,
     ));
+    _publishTelemetry();
     return evaluation;
   }
 

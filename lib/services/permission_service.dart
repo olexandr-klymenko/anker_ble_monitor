@@ -10,21 +10,15 @@ class PermissionService {
     Map<Permission, PermissionStatus> statuses = await [
       Permission.bluetoothScan,
       Permission.bluetoothConnect,
-      Permission.locationWhenInUse,
       Permission.notification,
     ].request();
 
     // Перевірка чи надані основні дозволи
-    bool bluetoothGranted = 
+    bool bluetoothGranted =
         (statuses[Permission.bluetoothScan]?.isGranted ?? false) &&
         (statuses[Permission.bluetoothConnect]?.isGranted ?? false);
 
-    bool locationGranted = statuses[Permission.locationWhenInUse]?.isGranted ?? false;
-
-    // Якщо це Android 12+ (API 31+), то геолокація для BLE вже не є обов'язковою, якщо є bluetoothScan
-    bool isBleReady = bluetoothGranted || locationGranted;
-
-    if (!isBleReady) {
+    if (!bluetoothGranted) {
       return false;
     }
 

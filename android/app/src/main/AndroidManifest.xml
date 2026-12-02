@@ -5,13 +5,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
 
     <!-- Нові дозволи Bluetooth для Android 12+ (API 31+) -->
-    <!-- neverForLocation вказує, що BLE НЕ використовується для визначення фізичної геолокації -->
+    <!-- neverForLocation вказує, що BLE НЕ використовується для визначення фізичної геолокації,
+         тож дозвіл на геолокацію на Android 12+ не потрібен -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-
-    <!-- Дозволи на геолокацію (необхідні для сканування BLE на Android 6–11) -->
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Дозволи для фонового сервісу, сповіщень та блокування сну -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

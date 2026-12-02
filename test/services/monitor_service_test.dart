@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anker_ble_monitor/domain/models/monitor_settings.dart';
+import 'package:anker_ble_monitor/models/anker_telemetry.dart';
 import 'package:anker_ble_monitor/services/monitor_service.dart';
 import '../fakes/fake_alarm_audio.dart';
 import '../fakes/fake_anker_connection.dart';
@@ -195,6 +196,46 @@ void main() {
       connection.dropConnection();
 
       expect(notifier.connectionLostCalls, 1);
+    });
+
+    test('dropConnection() одразу публікує телеметрію з isConnected=false, '
+        'лишаючи останні відомі soc/isCharging', () {
+      service.start('AA:BB:CC:11:22:33');
+      connection.emitTelemetry(soc: 42, isCharging: true);
+
+      AnkerTelemetry? published;
+      service.onTelemetry = (t) => published = t;
+      connection.dropConnection();
+
+      expect(published?.isConnected, isFalse);
+      expect(published?.soc, 42);
+      expect(published?.isCharging, isTrue);
+    });
+
+    test('успішне (пере)підключення після розриву публікує isConnected=true',
+        () {
+      service.start('AA:BB:CC:11:22:33');
+      connection.emitTelemetry(soc: 42, isCharging: false);
+      connection.dropConnection();
+
+      final published = <bool>[];
+      service.onTelemetry = (t) => published.add(t.isConnected);
+      connection.connect('AA:BB:CC:11:22:33'); // симулює перепідключення
+
+      expect(published, [true]);
+    });
+
+    test('isConnected у телеметрії читається з connection.isConnected, а не '
+        'виводиться з того, що прийшла телеметрія (її саму по собі після '
+        'реального розриву отримати неможливо)', () {
+      service.start('AA:BB:CC:11:22:33');
+      connection.dropConnection();
+
+      bool? connected;
+      service.onTelemetry = (t) => connected = t.isConnected;
+      connection.emitTelemetry(soc: 50, isCharging: false);
+
+      expect(connected, isFalse);
     });
   });
 

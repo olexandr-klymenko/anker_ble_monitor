@@ -96,6 +96,8 @@ class FlutterBlueAnkerConnection implements AnkerConnection {
           }
         }
       }
+
+      _connectionController.add(true);
     } catch (e) {
       debugPrint('AnkerConnection: connect($deviceId) failed: $e');
       _device = null;

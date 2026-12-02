@@ -6,12 +6,18 @@ class ChargingProgressBar extends StatefulWidget {
   final int lowThreshold;
   final int fullThreshold;
 
+  /// `false`, коли BLE-зв'язок зі станцією втрачено — показуємо [soc] як
+  /// останнє відоме значення, але оранжевим, щоб було видно, що дані вже
+  /// не живі, і зупиняємо анімацію "зарядки" (вона теж про живі дані).
+  final bool isConnected;
+
   const ChargingProgressBar({
     super.key,
     required this.soc,
     required this.isCharging,
     required this.lowThreshold,
     required this.fullThreshold,
+    this.isConnected = true,
   });
 
   @override
@@ -29,15 +35,17 @@ class _ChargingProgressBarState extends State<ChargingProgressBar>
       vsync: this,
       duration: const Duration(milliseconds: 1500),
     );
-    if (widget.isCharging) _waveController.repeat();
+    if (_shouldAnimate) _waveController.repeat();
   }
+
+  bool get _shouldAnimate => widget.isCharging && widget.isConnected;
 
   @override
   void didUpdateWidget(covariant ChargingProgressBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isCharging && !_waveController.isAnimating) {
+    if (_shouldAnimate && !_waveController.isAnimating) {
       _waveController.repeat();
-    } else if (!widget.isCharging && _waveController.isAnimating) {
+    } else if (!_shouldAnimate && _waveController.isAnimating) {
       _waveController.stop();
     }
   }
@@ -49,6 +57,7 @@ class _ChargingProgressBarState extends State<ChargingProgressBar>
   }
 
   Color _getBarColor() {
+    if (!widget.isConnected) return Colors.orange;
     if (widget.isCharging) return Colors.amber;
     if (widget.soc <= widget.lowThreshold) return Colors.redAccent;
     if (widget.soc >= widget.fullThreshold) return Colors.greenAccent;
@@ -78,8 +87,9 @@ class _ChargingProgressBarState extends State<ChargingProgressBar>
                   height: double.infinity,
                   color: baseColor,
                 ),
-                if (widget.isCharging && fillWidth > 0)
+                if (_shouldAnimate && fillWidth > 0)
                   ClipRRect(
+                    key: const Key('charging_wave'),
                     borderRadius: BorderRadius.circular(10),
                     child: SizedBox(
                       width: fillWidth,
